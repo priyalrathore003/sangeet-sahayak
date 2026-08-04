@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>संगीत साहायक — AI Music Guru</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@300;400;500;600&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0A0005;
+  --surface: #130010;
+  --panel: #1A0018;
+  --border: #2D0030;
+  --accent: #C026D3;
+  --accent-dim: rgba(192,38,211,0.12);
+  --accent-glow: rgba(192,38,211,0.3);
+  --gold: #F59E0B;
+  --text: #F5F0FF;
+  --text-2: #9D8FAA;
+  --success: #10B981;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Space Grotesk', sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(ellipse 80% 50% at 50% 0%, rgba(192,38,211,0.08) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.page {
+  width: 100%;
+  max-width: 680px;
+  padding: 0 20px 60px;
+  position: relative;
+  z-index: 1;
+}
+
+/* Header */
+header {
+  padding: 40px 0 32px;
+  text-align: center;
+}
+
+.logo {
+  font-family: 'Noto Sans Devanagari', sans-serif;
+  font-size: 32px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+
+.logo span { color: var(--accent) }
+
+.tagline {
+  font-size: 13px;
+  color: var(--text-2);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.powered {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-2);
+  border: 0.5px solid var(--border);
+  border-radius: 20px;
+  padding: 3px 10px;
+  margin-top: 10px;
+}
+
+.powered::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: pulse 2s ease infinite;
+}
+
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+/* Cards */
+.card {
+  background: var(--surface);
+  border: 0.5px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+  margin-bottom: 12px;
+}
+
+.card-label {
+  font-size: 10px;
+  color: var(--text-2);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 14px;
+  font-family: 'Space Grotesk', monospace;
+}
+
+/* Voice button */
+.voice-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 0;
+}
+
+#mic-btn {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  background: var(--accent-dim);
+  color: var(--accent);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  box-shadow: 0 0 24px var(--accent-glow);
+}
+
+#mic-btn:hover { transform: scale(1.05) }
+#mic-btn.recording {
+  background: rgba(192,38,211,0.25);
+  animation: ring 1s ease infinite;
+}
+#mic-btn.processing {
+  border-color: var(--gold);
+  color: var(--gold);
+  box-shadow: 0 0 24px rgba(245,158,11,0.3);
+}
+
+@keyframes ring {
+  0%,100%{box-shadow: 0 0 24px var(--accent-glow)}
+  50%{box-shadow: 0 0 48px var(--accent-glow), 0 0 80px var(--accent-glow)}
+}
+
+.mic-status {
+  font-size: 13px;
+  color: var(--text-2);
+  text-align: center;
+}
+
+/* Canvas waveform */
+#waveform {
+  width: 100%;
+  height: 40px;
+  border-radius: 6px;
+  display: none;
+}
+
+/* Language selector */
+.lang-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.lang-btn {
+  padding: 6px 14px;
+  border: 0.5px solid var(--border);
+  border-radius: 20px;
+  background: var(--panel);
+  color: var(--text-2);
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: 'Noto Sans Devanagari', sans-serif;
+}
+
+.lang-btn.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-dim);
+}
+
+/* Text input */
+.text-row {
+  display: flex;
+  gap: 8px;
+}
+
+#text-input {
+  flex: 1;
+  background: var(--panel);
+  border: 0.5px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  color: var(--text);
+  font-family: 'Noto Sans Devanagari', sans-serif;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+#text-input:focus { border-color: var(--accent) }
+#text-input::placeholder { color: var(--text-2) }
+
+#text-btn {
+  padding: 10px 16px;
+  background: var(--accent);
+  border: none;
+  border-radius: 8px;
+  color: #fff;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+#text-btn:hover { opacity: 0.85 }
+#text-btn:disabled { opacity: 0.4; cursor: not-allowed }
+
+/* Response section */
+#response-section { display: none }
+#response-section.visible { display: block }
+
+.response-card {
+  border-color: rgba(192,38,211,0.2);
+  background: rgba(192,38,211,0.04);
+}
+
+.thinking-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+  color: var(--text-2);
+  font-family: 'Noto Sans Devanagari', sans-serif;
+  font-size: 14px;
+}
+
+.thinking-dots {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.thinking-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: dot-bounce 1.4s ease-in-out infinite;
+}
+
+.thinking-dots span:nth-child(2) { animation-delay: 0.2s; }
+.thinking-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes dot-bounce {
+  0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+  40% { transform: scale(1); opacity: 1; }
+}
+
+.transcript-box {
+  font-family: 'Noto Sans Devanagari', sans-serif;
+  font-size: 13px;
+  color: var(--text-2);
+  padding: 8px 12px;
+  background: var(--panel);
+  border-radius: 6px;
+  border: 0.5px solid var(--border);
+  margin-bottom: 12px;
+  font-style: italic;
+}
+
+.response-text {
+  font-family: 'Noto Sans Devanagari', sans-serif;
+  font-size: 15px;
+  line-height: 1.8;
+  color: var(--text);
+  margin-bottom: 14px;
+}
+
+audio {
+  width: 100%;
+  height: 36px;
+  border-radius: 8px;
+  margin-bottom: 10px;
+  accent-color: var(--accent);
+}
+
+.latency-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.latency-badge {
+  font-size: 10px;
+  font-family: monospace;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--panel);
+  border: 0.5px solid var(--border);
+  color: var(--text-2);
+}
+
+/* Suggestions */
+.suggestion-chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.chip {
+  padding: 7px 14px;
+  border: 0.5px solid var(--border);
+  border-radius: 20px;
+  font-size: 12px;
+  color: var(--text-2);
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: 'Noto Sans Devanagari', sans-serif;
+  background: var(--panel);
+}
+
+.chip:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Footer */
+footer {
+  text-align: center;
+  padding-top: 24px;
+  font-size: 11px;
+  color: var(--text-2);
+}
+
+footer a { color: var(--accent); text-decoration: none }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <div class="logo">Sangeet <span>Sahayak</span></div>
+    <div class="tagline">AI Guru for Indian Classical Music — Sarvam AI</div>
+    <div class="powered">Powered by Sarvam AI</div>
+  </header>
+
+  <!-- Language -->
+  <div class="card">
+    <div class="card-label">भाषा चुनें / Language</div>
+    <div class="lang-row">
+      <button class="lang-btn active" onclick="setLang('hi-IN', this)">हिंदी</button>
+      <button class="lang-btn" onclick="setLang('en-IN', this)">English</button>
+      <button class="lang-btn" onclick="setLang('kn-IN', this)">ಕನ್ನಡ</button>
+      <button class="lang-btn" onclick="setLang('ta-IN', this)">தமிழ்</button>
+      <button class="lang-btn" onclick="setLang('te-IN', this)">తెలుగు</button>
+    </div>
+  </div>
+
+  <!-- Voice input -->
+  <div class="card">
+    <div class="card-label">🎤 बोलकर पूछें / Ask by voice</div>
+    <div class="voice-section">
+      <canvas id="waveform"></canvas>
+      <button id="mic-btn" onclick="toggleMic()">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/>
+        </svg>
+      </button>
+      <div class="mic-status" id="mic-status">दबाएं और बोलें / Press and speak</div>
+    </div>
+  </div>
+
+  <!-- Text input -->
+  <div class="card">
+    <div class="card-label">⌨️ लिखकर पूछें / Ask by text</div>
+    <div class="text-row">
+      <input type="text" id="text-input"
+        placeholder="राग यमन के बारे में बताइए..."
+        onkeydown="if(event.key==='Enter')askText()">
+      <button id="text-btn" onclick="askText()">पूछें</button>
+    </div>
+  </div>
+
+  <!-- Suggestions -->
+  <div class="card">
+    <div class="card-label">💡 कुछ सवाल / Try asking</div>
+    <div class="suggestion-chips">
+      <div class="chip" onclick="quickAsk('राग यमन कैसे गाएं?')">राग यमन कैसे गाएं?</div>
+      <div class="chip" onclick="quickAsk('तीनताल क्या होती है?')">तीनताल क्या होती है?</div>
+      <div class="chip" onclick="quickAsk('रियाज़ कैसे करें?')">रियाज़ कैसे करें?</div>
+      <div class="chip" onclick="quickAsk('आवाज़ को कैसे सुधारें?')">आवाज़ कैसे सुधारें?</div>
+      <div class="chip" onclick="quickAsk('राग भैरवी की विशेषता क्या है?')">राग भैरवी</div>
+    </div>
+  </div>
+
+  <!-- Response -->
+  <div id="response-section">
+    <div class="card response-card">
+      <div class="card-label">🎵 गुरु का जवाब / Guru's response</div>
+      <div class="transcript-box" id="transcript-box" style="display:none"></div>
+      <div class="thinking-row" id="thinking-row" style="display:none">
+        <span class="thinking-dots"><span></span><span></span><span></span></span>
+        <span>गुरु सोच रहे हैं... / Guru is thinking...</span>
+      </div>
+      <div class="response-text" id="response-text"></div>
+      <audio id="audio-player" controls style="display:none"></audio>
+      <div class="latency-row" id="latency-row"></div>
+    </div>
+  </div>
+
+  <footer>
+    Built for Sarvam BuildIn' Hours 2026 by
+    <a href="https://linkedin.com/in/priyalrathore17">Priyal Rathore</a>
+    — Trained Classical Vocalist & AI Engineer
+  </footer>
+
+</div>
+
+<script>
+const API = window.location.origin;
+let lang = 'hi-IN';
+let mediaRecorder = null;
+let recording = false;
+let audioChunks = [];
+
+function setLang(code, el) {
+  lang = code;
+  document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ── Voice recording ────────────────────────────────────────────────────────
+async function toggleMic() {
+  if (recording) {
+    stopRecording();
+  } else {
+    await startRecording();
+  }
+}
+
+async function startRecording() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    mediaRecorder = new MediaRecorder(stream);
+    audioChunks = [];
+
+    mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+    mediaRecorder.onstop = async () => {
+      const blob = new Blob(audioChunks, { type: 'audio/webm' });
+      await sendAudioAndReset(blob);
+      stream.getTracks().forEach(t => t.stop());
+    };
+
+    mediaRecorder.start();
+    recording = true;
+    document.getElementById('mic-btn').classList.add('recording');
+    document.getElementById('mic-status').textContent = '🔴 रिकॉर्ड हो रहा है... रोकने के लिए दोबारा दबाएं';
+  } catch (e) {
+    alert('Microphone access needed. Please allow and try again.');
+  }
+}
+
+function stopRecording() {
+  if (mediaRecorder && recording) {
+    mediaRecorder.stop();
+    recording = false;
+    document.getElementById('mic-btn').classList.remove('recording');
+    document.getElementById('mic-btn').classList.add('processing');
+    document.getElementById('mic-status').textContent = '⏳ प्रतीक्षा करें...';
+    showThinking();
+  }
+}
+
+function sendAudio(blob) {
+  return new Promise((resolve) => {
+    const wsUrl = `${API.replace(/^http/, 'ws')}/ws/voice?language=${encodeURIComponent(lang)}`;
+    const ws = new WebSocket(wsUrl);
+    ws.binaryType = 'arraybuffer';
+
+    ws.onopen = async () => {
+      const buf = await blob.arrayBuffer();
+      ws.send(buf);
+    };
+
+    ws.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+      if (data.type === 'processing') {
+        showThinking();
+      } else if (data.type === 'transcript') {
+        showTranscript(data.transcript);
+      } else if (data.type === 'response') {
+        showResponse(data);
+        ws.close();
+        resolve();
+      }
+    };
+
+    ws.onerror = () => {
+      showError('Server error. Make sure the backend is running.');
+      resolve();
+    };
+  });
+}
+
+async function sendAudioAndReset(blob) {
+  await sendAudio(blob);
+  document.getElementById('mic-btn').classList.remove('processing');
+  document.getElementById('mic-status').textContent = 'दबाएं और बोलें / Press and speak';
+}
+
+// ── Text input ─────────────────────────────────────────────────────────────
+async function askText() {
+  const input = document.getElementById('text-input');
+  const text = input.value.trim();
+  if (!text) return;
+
+  const btn = document.getElementById('text-btn');
+  btn.disabled = true;
+  btn.textContent = '⏳';
+
+  showThinking();
+  showTranscript(text);
+
+  try {
+    const res = await fetch(`${API}/ask/text?question=${encodeURIComponent(text)}&language=${lang}`, { method: 'POST' });
+    const data = await res.json();
+    showResponse(data);
+    input.value = '';
+  } catch (e) {
+    showError('Server error.');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'पूछें';
+  }
+}
+
+function quickAsk(text) {
+  document.getElementById('text-input').value = text;
+  askText();
+}
+
+// ── Response section states ───────────────────────────────────────────────
+function showThinking() {
+  const section = document.getElementById('response-section');
+  section.classList.add('visible');
+
+  document.getElementById('transcript-box').style.display = 'none';
+  document.getElementById('response-text').textContent = '';
+  document.getElementById('thinking-row').style.display = 'flex';
+  document.getElementById('audio-player').style.display = 'none';
+  document.getElementById('latency-row').innerHTML = '';
+
+  section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function showTranscript(text) {
+  const box = document.getElementById('transcript-box');
+  box.textContent = text ? `"${text}"` : '';
+  box.style.display = text ? 'block' : 'none';
+}
+
+function showResponse(data) {
+  const section = document.getElementById('response-section');
+  section.classList.add('visible');
+
+  showTranscript(data.transcript);
+  document.getElementById('thinking-row').style.display = 'none';
+  document.getElementById('response-text').textContent = data.response || '';
+
+  if (data.audio_b64) {
+    const bytes = atob(data.audio_b64);
+    const arr = new Uint8Array(bytes.length);
+    for (let i = 0; i < bytes.length; i++) arr[i] = bytes.charCodeAt(i);
+    const blob = new Blob([arr], { type: 'audio/wav' });
+    const player = document.getElementById('audio-player');
+    player.src = URL.createObjectURL(blob);
+    player.style.display = 'block';
+    player.play();
+  }
+
+  const latency = data.latency || {};
+  const row = document.getElementById('latency-row');
+  row.innerHTML = Object.entries(latency)
+    .map(([k, v]) => `<span class="latency-badge">${k}: ${Math.round(v)}ms</span>`)
+    .join('');
+
+  section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function showError(msg) {
+  document.getElementById('thinking-row').style.display = 'none';
+  document.getElementById('response-text').textContent = msg;
+  document.getElementById('response-section').classList.add('visible');
+}
+</script>
+</body>
+</html>
